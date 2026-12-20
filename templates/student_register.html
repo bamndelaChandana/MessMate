@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Student Registration — MessMate{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <aside class="auth-visual">
+    <img src="{{ url_for('static', filename='images/meal-breakfast.jpg') }}" alt="Masala dosa breakfast" class="auth-visual-bg" />
+    <div class="auth-visual-overlay"></div>
+
+    <a href="{{ url_for('public.index') }}" class="brand" style="color:#fff;">
+      <span class="brand-mark">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+        </svg>
+      </span>
+      <span>MessMate<span class="brand-sub" style="color:#cbd5e1;">Create Student Account</span></span>
+    </a>
+
+    <div>
+      <span class="pill pill-violet" style="margin-bottom:16px;">Join Your Hostel Dining Community</span>
+      <h2 style="font-size:2.2rem;margin-bottom:14px;">Help elevate every meal served on campus.</h2>
+      <p style="color:#cbd5e1;max-width:420px;margin:0;">
+        Create your verified student profile in seconds. Your passwords are securely hashed with Werkzeug PBKDF2/scrypt before storage.
+      </p>
+    </div>
+
+    <div style="font-size:0.84rem;color:#cbd5e1;">🔒 Secure session auth • Zero plaintext passwords</div>
+  </aside>
+
+  <main class="auth-panel">
+    <div class="glass auth-card" style="width:min(510px,100%);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <a href="{{ url_for('auth.student_login') }}" class="btn btn-ghost btn-sm" style="padding-left:0;">
+          <i data-lucide="arrow-left"></i> Back to Login
+        </a>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme" style="width:36px;height:36px;"></button>
+      </div>
+
+      <h1>Create Student Account</h1>
+      <p class="text-secondary" style="font-size:0.89rem;margin:0 0 22px;">Register with your hostel details to start rating meals.</p>
+
+      <form method="POST" action="{{ url_for('auth.student_register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="name">Full Name</label>
+            <input id="name" name="name" type="text" class="form-control" placeholder="Riya Deshpande" value="{{ form_data.get('name', '') }}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="roll_no">Roll Number</label>
+            <input id="roll_no" name="roll_no" type="text" class="form-control" placeholder="CS2024099" value="{{ form_data.get('roll_no', '') }}" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">College Email</label>
+          <input id="email" name="email" type="email" class="form-control" placeholder="riya@college.edu" value="{{ form_data.get('email', '') }}" required />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="hostel_block">Hostel Block</label>
+            <select id="hostel_block" name="hostel_block" class="form-control">
+              {% for b in ['Block A', 'Block B', 'Block C', 'Block D'] %}
+                <option value="{{ b }}" {% if form_data.get('hostel_block') == b %}selected{% endif %}>{{ b }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="room_no">Room No.</label>
+            <input id="room_no" name="room_no" type="text" class="form-control" placeholder="208" value="{{ form_data.get('room_no', '') }}" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="meal_plan">Meal Plan Preference</label>
+          <select id="meal_plan" name="meal_plan" class="form-control">
+            {% for p in ['Vegetarian', 'Non-Vegetarian', 'Jain', 'High-Protein'] %}
+              <option value="{{ p }}" {% if form_data.get('meal_plan') == p %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input id="password" name="password" type="password" class="form-control" placeholder="Min. 6 characters" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm_password">Confirm Password</label>
+            <input id="confirm_password" name="confirm_password" type="password" class="form-control" placeholder="Repeat password" required />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">
+          <i data-lucide="user-plus"></i> Register & Open Dashboard
+        </button>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

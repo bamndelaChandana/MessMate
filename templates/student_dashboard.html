@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — MessMate{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <a href="{{ url_for('public.index') }}" class="brand">
+        <span class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+          </svg>
+        </span>
+        <span>MessMate<span class="brand-sub">Student Portal</span></span>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="nav-item active" data-tab-target="overview" data-page-title="Today's Meals">
+        <i data-lucide="utensils-crossed"></i> Today's Meals
+      </button>
+      <button type="button" class="nav-item" data-tab-target="history" data-page-title="My Feedback History">
+        <i data-lucide="history"></i> My History
+      </button>
+      <button type="button" class="nav-item" data-tab-target="menu" data-page-title="Weekly Menu">
+        <i data-lucide="calendar-days"></i> Weekly Menu
+      </button>
+      <button type="button" class="nav-item" data-tab-target="profile" data-page-title="Profile & Security">
+        <i data-lucide="user-circle"></i> Profile
+      </button>
+      <a href="{{ url_for('auth.logout') }}" class="nav-item" style="color:var(--rose);margin-top:auto;">
+        <i data-lucide="log-out"></i> Sign Out
+      </a>
+    </nav>
+
+    <div class="sidebar-user" style="margin-top:12px;">
+      <div class="avatar">{{ student.name[:1]|upper }}</div>
+      <div style="min-width:0;">
+        <div style="font-size:0.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ student.name }}</div>
+        <div id="sidebar-student-meta" class="text-muted" style="font-size:0.74rem;">{{ student.hostel_block }} • Room {{ student.room_no }}</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobile-menu-btn" type="button" class="icon-btn mobile-menu-btn" aria-label="Open menu">
+          <i data-lucide="menu"></i>
+        </button>
+        <div>
+          <h1 id="topbar-title" style="font-size:1.18rem;font-weight:700;">Today's Meals</h1>
+          <div class="text-muted" style="font-size:0.78rem;">{{ meal_info.day_name }}, {{ meal_info.display_date }}</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="open-notif-btn" type="button" class="icon-btn" aria-label="Notifications">
+          <i data-lucide="bell"></i>
+          {% if unread_count > 0 %}<span id="notif-badge-dot" class="badge-dot"></span>{% endif %}
+        </button>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <!-- TAB 1: TODAY'S MEALS -->
+      <section id="tab-overview" class="tab-pane active">
+        <div class="glass welcome-banner" style="padding:22px 28px;">
+          <div>
+            <h2 style="font-size:1.6rem;margin-bottom:4px;">Hi, {{ student.name.split()[0] }}! 👋</h2>
+            <p class="text-secondary" style="margin:0;font-size:0.92rem;">Rate today's meals below. You can submit each meal once per day.</p>
+          </div>
+          <div style="min-width:170px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:600;margin-bottom:6px;">
+              <span>Rated today</span>
+              <span id="kpi-today-progress" class="text-cyan">{{ today_submitted_count }} / 3</span>
+            </div>
+            <div class="progress-track" style="height:8px;margin-top:0;">
+              <div id="today-progress-bar" class="progress-fill" style="width:{{ (today_submitted_count / 3) * 100 }}%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Simple Stats -->
+        <div class="kpi-grid-3">
+          <div class="glass kpi-card">
+            <div class="kpi-label">Overall Mess Score</div>
+            <div class="kpi-value" style="margin-top:8px;"><span id="kpi-mess-score">{{ "%.2f"|format(mess_score) }}</span> <span style="font-size:1.1rem;color:var(--amber);">★</span></div>
+          </div>
+          <div class="glass kpi-card cyan">
+            <div class="kpi-label">My Total Ratings</div>
+            <div id="kpi-total-submitted" class="kpi-value" style="margin-top:8px;">{{ student_stats.total_submitted }}</div>
+          </div>
+          <div class="glass kpi-card emerald">
+            <div class="kpi-label">Current Streak</div>
+            <div id="kpi-streak" class="kpi-value" style="margin-top:8px;">{{ student_stats.streak_days }}d</div>
+          </div>
+        </div>
+
+        <!-- Meal Cards -->
+        <div class="meals-grid">
+          {% for meal in meals %}
+            <article class="glass meal-card {% if meal.is_active %}is-active-window{% endif %}">
+              <div class="meal-card-media" style="height:165px;">
+                <img src="{{ url_for('static', filename=meal.image) }}" alt="{{ meal.label }}" />
+                <div class="meal-media-top">
+                  {% if meal.submitted %}
+                    <span class="pill pill-emerald" data-meal-status-pill>Rated</span>
+                  {% elif meal.is_active %}
+                    <span class="pill pill-violet" data-meal-status-pill>Active Now</span>
+                  {% else %}
+                    <span class="pill pill-cyan" data-meal-status-pill>{{ meal.state|title }}</span>
+                  {% endif %}
+
+                  <span class="pill" style="background:rgba(6,10,22,0.75);color:#fbbf24;border-color:rgba(245,158,11,0.4);" data-meal-avg="{{ meal.key }}">
+                    {% if meal.today_count > 0 %}{{ "%.1f"|format(meal.today_avg) }} ★{% else %}{{ "%.1f"|format(meal.overall_avg) }} ★{% endif %}
+                  </span>
+                </div>
+
+                <div class="meal-media-bottom">
+                  <div>
+                    <h3 style="font-size:1.25rem;color:#fff;">{{ meal.label }}</h3>
+                    <div style="font-size:0.75rem;color:#cbd5e1;">{{ meal.display_window }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="meal-card-body">
+                <p class="menu-snippet" style="margin-bottom:16px;">
+                  {{ meal.menu.get('items', 'Chef special menu') }}
+                </p>
+
+                {% if meal.submitted %}
+                  <div class="submitted-state">
+                    <div class="check-pop"><i data-lucide="check" style="width:22px;height:22px;"></i></div>
+                    <div style="font-weight:700;margin-bottom:4px;">Submitted</div>
+                    <div class="star-inline" style="font-size:1.05rem;margin-bottom:6px;">
+                      {{ "★" * meal.submitted.rating }}{{ "☆" * (5 - meal.submitted.rating) }}
+                    </div>
+                    <p style="font-size:0.85rem;color:var(--text-secondary);margin:0;">
+                      {% if meal.submitted.comment %}"{{ meal.submitted.comment }}"{% else %}Thank you for rating!{% endif %}
+                    </p>
+                  </div>
+                {% elif not meal.can_submit %}
+                  <div class="empty-state" style="padding:24px 14px;">
+                    <div class="empty-icon"><i data-lucide="clock"></i></div>
+                    <div style="font-size:0.86rem;">{{ meal.lock_reason }}</div>
+                  </div>
+                {% else %}
+                  <form data-meal-form="{{ meal.key }}" data-feedback-date="{{ meal_info.today_iso }}">
+                    <input type="hidden" name="rating" value="0" />
+                    <div class="star-picker" role="radiogroup" aria-label="Rate {{ meal.label }}">
+                      {% for s in range(1, 6) %}
+                        <button type="button" class="star-btn" data-star="{{ s }}" aria-label="{{ s }} star">
+                          <i data-lucide="star"></i>
+                        </button>
+                      {% endfor %}
+                    </div>
+                    <div class="star-caption">Tap a star to rate</div>
+
+                    <textarea name="comment" class="form-control" maxlength="500" placeholder="Optional comment..."></textarea>
+
+                    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:14px;">
+                      Submit {{ meal.label }}
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- TAB 2: MY HISTORY -->
+      <section id="tab-history" class="tab-pane">
+        <div class="glass filter-bar">
+          <div class="filter-group">
+            <input id="history-search" type="search" class="filter-control" placeholder="Search comments..." style="min-width:220px;" />
+            <select id="history-meal-filter" class="filter-control">
+              <option value="">All Meals</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="glass" style="padding:18px;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Date</th><th>Meal</th><th>Rating</th><th>Comment</th></tr>
+              </thead>
+              <tbody id="history-table-body">
+                {% for r in history %}
+                  <tr>
+                    <td><strong style="color:var(--text-primary);">{{ r.feedback_date }}</strong></td>
+                    <td><span class="pill {% if r.meal_type == 'breakfast' %}pill-cyan{% elif r.meal_type == 'lunch' %}pill-violet{% else %}pill-amber{% endif %}">{{ r.meal_type|title }}</span></td>
+                    <td class="star-inline">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</td>
+                    <td>{{ r.comment or '—' }}</td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="4" class="empty-state">No feedback submitted yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: WEEKLY MENU -->
+      <section id="tab-menu" class="tab-pane">
+        <div class="weekly-menu-grid">
+          {% for d in range(7) %}
+            <div class="glass day-menu-card {% if d == meal_info.day_of_week %}is-today{% endif %}">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 style="font-size:1.06rem;">{{ day_names[d] }}</h3>
+                {% if d == meal_info.day_of_week %}<span class="pill pill-violet">Today</span>{% endif %}
+              </div>
+              {% for m in ['breakfast', 'lunch', 'dinner'] %}
+                {% set info = weekly_menu.get(d, {}).get(m, {}) %}
+                <div style="padding:8px 0;{% if not loop.last %}border-bottom:1px solid var(--border-subtle);{% endif %}">
+                  <strong class="{% if m == 'breakfast' %}text-cyan{% elif m == 'lunch' %}text-violet{% else %}text-amber{% endif %}" style="font-size:0.75rem;">{{ m|upper }}</strong>
+                  <div style="font-size:0.84rem;color:var(--text-secondary);margin-top:2px;">{{ info.get('items', '—') }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- TAB 4: PROFILE -->
+      <section id="tab-profile" class="tab-pane">
+        <div class="charts-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="glass" style="padding:28px;">
+            <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">
+              <div class="avatar" style="width:48px;height:48px;font-size:1.2rem;">{{ student.name[:1]|upper }}</div>
+              <div>
+                <h3 style="font-size:1.15rem;">{{ student.name }}</h3>
+                <div class="text-muted" style="font-size:0.84rem;">{{ student.roll_no }} • {{ student.email }}</div>
+              </div>
+            </div>
+            <form id="profile-form">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label">Hostel Block</label>
+                  <select name="hostel_block" class="form-control">
+                    {% for b in ['Block A', 'Block B', 'Block C', 'Block D'] %}
+                      <option value="{{ b }}" {% if student.hostel_block == b %}selected{% endif %}>{{ b }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Room Number</label>
+                  <input name="room_no" type="text" class="form-control" value="{{ student.room_no }}" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Meal Plan</label>
+                <select name="meal_plan" class="form-control">
+                  {% for p in ['Vegetarian', 'Non-Vegetarian', 'Jain', 'High-Protein'] %}
+                    <option value="{{ p }}" {% if student.meal_plan == p %}selected{% endif %}>{{ p }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+            </form>
+          </div>
+
+          <div class="glass" style="padding:28px;">
+            <h3 style="font-size:1.12rem;margin-bottom:18px;">Change Password</h3>
+            <form id="password-form">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <input name="current_password" type="password" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">New Password</label>
+                <input name="new_password" type="password" class="form-control" minlength="6" required />
+              </div>
+              <button type="submit" class="btn btn-secondary">Update Password</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Notification Drawer -->
+<aside id="notif-drawer" class="drawer-panel" aria-label="Notifications">
+  <div class="drawer-head">
+    <h3 style="font-size:1.05rem;">Notifications</h3>
+    <div style="display:flex;gap:8px;">
+      <button id="mark-notifs-read-btn" type="button" class="btn btn-ghost btn-sm">Mark read</button>
+      <button id="close-notif-btn" type="button" class="icon-btn" style="width:32px;height:32px;">✕</button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    {% for n in notifications %}
+      <div class="notif-item {% if not n.is_read %}unread{% endif %}">
+        <strong style="font-size:0.86rem;">{{ n.title }}</strong>
+        <p style="margin:4px 0 0;font-size:0.82rem;color:var(--text-secondary);">{{ n.message }}</p>
+      </div>
+    {% else %}
+      <div class="empty-state">All caught up!</div>
+    {% endfor %}
+  </div>
+</aside>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student.js') }}"></script>
+{% endblock %}

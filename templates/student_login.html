@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Student Login — MessMate{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <aside class="auth-visual">
+    <img src="{{ url_for('static', filename='images/meal-lunch.jpg') }}" alt="Fresh hostel lunch thali" class="auth-visual-bg" />
+    <div class="auth-visual-overlay"></div>
+
+    <a href="{{ url_for('public.index') }}" class="brand" style="color:#fff;">
+      <span class="brand-mark">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+        </svg>
+      </span>
+      <span>MessMate<span class="brand-sub" style="color:#cbd5e1;">Student Dining Portal</span></span>
+    </a>
+
+    <div>
+      <span class="pill pill-cyan" style="margin-bottom:16px;">Every Voice Shapes Tomorrow's Menu</span>
+      <h2 style="font-size:2.3rem;margin-bottom:14px;">Rate your meal in under 10 seconds.</h2>
+      <p style="color:#cbd5e1;max-width:420px;margin:0;">
+        Share honest ratings for breakfast, lunch, and dinner, track your dining streak, and inspect the live weekly menu from any device.
+      </p>
+    </div>
+
+    <div style="display:flex;gap:24px;font-size:0.84rem;color:#cbd5e1;">
+      <span>✓ Duplicate-safe submissions</span>
+      <span>✓ Full personal history</span>
+    </div>
+  </aside>
+
+  <main class="auth-panel">
+    <div class="glass auth-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+        <a href="{{ url_for('public.index') }}" class="btn btn-ghost btn-sm" style="padding-left:0;">
+          <i data-lucide="arrow-left"></i> Home
+        </a>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme" style="width:36px;height:36px;"></button>
+      </div>
+
+      <h1>Student Sign In</h1>
+      <p class="text-secondary" style="font-size:0.9rem;margin:0 0 24px;">Access today's menu and submit your meal feedback.</p>
+
+      <form method="POST" action="{{ url_for('auth.student_login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+          <label class="form-label" for="identifier">Email or Roll Number</label>
+          <div class="input-wrap">
+            <i data-lucide="mail" class="lead-icon"></i>
+            <input id="identifier" name="identifier" type="text" class="form-control" placeholder="aarav@messmate.edu or CS2024001" value="{{ identifier or '' }}" required autofocus />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <i data-lucide="lock" class="lead-icon"></i>
+            <input id="password" name="password" type="password" class="form-control" placeholder="Enter your password" required />
+            <button type="button" class="pw-toggle" aria-label="Toggle password visibility">
+              <i data-lucide="eye" style="width:17px;height:17px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">
+          <i data-lucide="log-in"></i> Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="demo-box">
+        <div style="font-weight:700;display:flex;align-items:center;gap:6px;">
+          <i data-lucide="sparkles" style="width:14px;height:14px;" class="text-cyan"></i>
+          Quick Demo Fill (Password: <code>Student@123</code>)
+        </div>
+        <div class="demo-chip-row">
+          <button type="button" class="demo-chip" onclick="fillStudent('aarav@messmate.edu','Student@123')">Aarav (Lunch & Dinner open)</button>
+          <button type="button" class="demo-chip" onclick="fillStudent('diya@messmate.edu','Student@123')">Diya (All 3 meals open)</button>
+        </div>
+      </div>
+
+      <p style="text-align:center;font-size:0.86rem;color:var(--text-secondary);margin:20px 0 0;">
+        New hostel resident? <a href="{{ url_for('auth.student_register') }}" class="text-cyan" style="font-weight:600;">Create an account</a>
+      </p>
+      <p style="text-align:center;font-size:0.82rem;color:var(--text-muted);margin:8px 0 0;">
+        Are you a mess administrator? <a href="{{ url_for('auth.admin_login') }}" class="text-violet" style="font-weight:600;">Admin login →</a>
+      </p>
+    </div>
+  </main>
+</div>
+<script>
+  function fillStudent(id, pw) {
+    document.getElementById("identifier").value = id;
+    document.getElementById("password").value = pw;
+  }
+</script>
+{% endblock %}

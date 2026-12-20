@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — MessMate{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <a href="{{ url_for('public.index') }}" class="brand">
+        <span class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+          </svg>
+        </span>
+        <span>MessMate<span class="brand-sub">Admin Panel</span></span>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="nav-item active" data-tab-target="overview" data-page-title="Overview">
+        <i data-lucide="layout-dashboard"></i> Overview
+      </button>
+      <button type="button" class="nav-item" data-tab-target="feedback" data-page-title="All Feedback">
+        <i data-lucide="message-square-text"></i> All Feedback
+      </button>
+      <button type="button" class="nav-item" data-tab-target="worker" data-page-title="Background Worker">
+        <i data-lucide="cpu"></i> Background Worker
+      </button>
+      <a href="{{ url_for('auth.logout') }}" class="nav-item" style="color:var(--rose);margin-top:auto;">
+        <i data-lucide="log-out"></i> Sign Out
+      </a>
+    </nav>
+
+    <div class="sidebar-user" style="margin-top:12px;">
+      <div class="avatar" style="background:linear-gradient(135deg,#06b6d4,#7c5cfc);">{{ admin.name[:1]|upper }}</div>
+      <div style="min-width:0;">
+        <div style="font-size:0.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ admin.name }}</div>
+        <div class="text-muted" style="font-size:0.74rem;">{{ admin.role_title }}</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobile-menu-btn" type="button" class="icon-btn mobile-menu-btn" aria-label="Open menu">
+          <i data-lucide="menu"></i>
+        </button>
+        <div>
+          <h1 id="topbar-title" style="font-size:1.18rem;font-weight:700;">Overview</h1>
+          <div class="text-muted" style="font-size:0.76rem;">
+            <span id="active-scope-label">All Historical Data</span> • Updated <span id="last-sync-time">just now</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="toggle-live-btn" type="button" class="pill pill-emerald" style="cursor:pointer;">
+          <span id="live-pulse-dot" class="pulse-dot"></span>
+          <span id="live-status-text">Live</span>
+        </button>
+        <a id="export-csv-btn" href="{{ url_for('admin.api_export_csv') }}" class="btn btn-secondary btn-sm">
+          <i data-lucide="download"></i> CSV
+        </a>
+        <button id="open-notif-btn" type="button" class="icon-btn" aria-label="Alerts">
+          <i data-lucide="bell"></i>
+          <span id="notif-badge-dot" class="badge-dot" style="display:{% if unread_count > 0 %}block{% else %}none{% endif %};"></span>
+        </button>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <!-- Clean Filter Bar -->
+      <div class="glass filter-bar">
+        <div class="filter-group">
+          <button id="quick-today-btn" type="button" class="btn btn-secondary btn-sm">Today</button>
+          <button id="quick-all-btn" type="button" class="btn btn-ghost btn-sm">All History</button>
+          <input id="admin-date-filter" type="date" class="filter-control" value="" title="Pick a date" />
+          <select id="admin-meal-filter" class="filter-control" aria-label="Meal filter">
+            <option value="">All Meals</option>
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <button type="button" class="btn btn-ghost btn-sm" data-trend-days="7">7D</button>
+          <button type="button" class="btn btn-primary btn-sm active" data-trend-days="14">14D</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-trend-days="30">30D</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-pane active">
+        <!-- 4 Simple KPIs -->
+        <div class="kpi-grid">
+          <div class="glass kpi-card">
+            <div class="kpi-label">Students</div>
+            <div id="kpi-total-students" class="kpi-value" style="margin-top:8px;">{{ analytics.kpis.total_students }}</div>
+          </div>
+          <div class="glass kpi-card cyan">
+            <div class="kpi-label">Total Feedback</div>
+            <div id="kpi-total-feedback" class="kpi-value" style="margin-top:8px;">{{ analytics.kpis.total_feedback }}</div>
+            <div class="kpi-meta"><span id="kpi-today-count">{{ analytics.kpis.today_feedback_count }} today</span></div>
+          </div>
+          <div class="glass kpi-card emerald">
+            <div class="kpi-label">Average Rating</div>
+            <div class="kpi-value" style="margin-top:8px;"><span id="kpi-overall-avg">{{ "%.2f"|format(analytics.kpis.overall_avg_rating) }}</span> <span style="font-size:1.1rem;color:var(--amber);">★</span></div>
+          </div>
+          <div class="glass kpi-card amber">
+            <div class="kpi-label">Today's Rating</div>
+            <div class="kpi-value" style="margin-top:8px;"><span id="kpi-today-avg">{% if analytics.kpis.today_feedback_count > 0 %}{{ "%.2f"|format(analytics.kpis.today_avg_rating) }}{% else %}—{% endif %}</span> <span style="font-size:1.1rem;color:var(--amber);">★</span></div>
+            <div class="kpi-meta"><span id="kpi-today-delta" class="{% if analytics.kpis.today_delta > 0 %}text-emerald{% elif analytics.kpis.today_delta < 0 %}text-rose{% else %}text-muted{% endif %}">
+              {% if analytics.kpis.today_delta == 0 %}Same as yesterday{% else %}{{ "%+.2f"|format(analytics.kpis.today_delta) }} vs yesterday{% endif %}
+            </span></div>
+          </div>
+        </div>
+
+        <!-- Meal Averages Summary -->
+        <div class="kpi-grid-3" style="margin-bottom:24px;">
+          {% for m, label, color in [('breakfast', 'Breakfast', '#22d3ee'), ('lunch', 'Lunch', '#8b5cf6'), ('dinner', 'Dinner', '#f59e0b')] %}
+            {% set info = analytics.meal_breakdown[m] %}
+            <div class="glass insight-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>{{ label }}</strong>
+                <span id="insight-{{ m }}-avg" class="star-inline">{% if info.count > 0 %}{{ "%.2f"|format(info.avg_rating) }} ★{% else %}—{% endif %}</span>
+              </div>
+              <div id="insight-{{ m }}-count" class="text-muted" style="font-size:0.78rem;margin-top:4px;">{{ info.count }} reviews</div>
+              <div class="progress-track">
+                <div id="insight-{{ m }}-bar" class="progress-fill" style="width:{{ (info.avg_rating / 5) * 100 }}%;background:{{ color }};"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Best / Lowest one-line strip -->
+        <div class="glass" style="padding:14px 22px;margin-bottom:24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;font-size:0.88rem;">
+          <span><span class="text-emerald" style="font-weight:600;">Best Meal:</span> <strong id="highest-meal-name">{% if analytics.highest_meal %}{{ analytics.highest_meal.meal_type|title }} ({{ "%.2f"|format(analytics.highest_meal.avg_rating) }}★){% else %}—{% endif %}</strong></span>
+          <span><span class="text-rose" style="font-weight:600;">Needs Attention:</span> <strong id="lowest-meal-name">{% if analytics.lowest_meal %}{{ analytics.lowest_meal.meal_type|title }} ({{ "%.2f"|format(analytics.lowest_meal.avg_rating) }}★){% else %}—{% endif %}</strong></span>
+        </div>
+
+        <!-- Charts (Clean 2x2 Grid) -->
+        <div class="charts-grid" style="grid-template-columns:1.35fr 1fr;">
+          <div class="glass chart-card">
+            <h3 style="font-size:1rem;margin-bottom:14px;">Daily Trend</h3>
+            <div class="chart-box"><canvas id="chart-trend-line"></canvas></div>
+          </div>
+
+          <div class="glass chart-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <h3 style="font-size:1rem;">Rating Breakdown</h3>
+              <span class="text-muted" style="font-size:0.8rem;"><span id="dist-total-center">{{ analytics.kpis.scope_feedback_count }}</span> total</span>
+            </div>
+            <div class="chart-box"><canvas id="chart-distribution"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts-grid" style="grid-template-columns:1.35fr 1fr;margin-bottom:0;">
+          <div class="glass chart-card">
+            <h3 style="font-size:1rem;margin-bottom:14px;">Breakfast vs Lunch vs Dinner</h3>
+            <div class="chart-box-sm"><canvas id="chart-meal-comparison"></canvas></div>
+          </div>
+
+          <div class="glass chart-card">
+            <h3 style="font-size:1rem;margin-bottom:14px;">Meal Average Ratings</h3>
+            <div class="chart-box-sm"><canvas id="chart-meal-bar"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ALL FEEDBACK -->
+      <section id="tab-feedback" class="tab-pane">
+        <div class="glass" style="padding:16px 20px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+          <input id="admin-search-filter" type="search" class="filter-control" placeholder="Search name, roll no, or comment..." style="min-width:260px;flex:1;" />
+          <select id="admin-rating-filter" class="filter-control" aria-label="Rating filter">
+            <option value="">All Ratings</option>
+            <option value="5">5 Stars</option>
+            <option value="4">4 Stars</option>
+            <option value="3">3 Stars</option>
+            <option value="2">2 Stars</option>
+            <option value="1">1 Star</option>
+          </select>
+        </div>
+
+        <div class="glass" style="padding:18px;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Student</th><th>Meal</th><th>Rating</th><th>Comment</th><th>Date</th><th>Time</th></tr>
+              </thead>
+              <tbody id="admin-feedback-body">
+                {% for r in recent_feedback %}
+                  <tr>
+                    <td>
+                      <div style="font-weight:600;color:var(--text-primary);">{{ r.student_name }}</div>
+                      <div class="text-muted" style="font-size:0.75rem;">{{ r.roll_no }}</div>
+                    </td>
+                    <td><span class="pill {% if r.meal_type == 'breakfast' %}pill-cyan{% elif r.meal_type == 'lunch' %}pill-violet{% else %}pill-amber{% endif %}">{{ r.meal_type|title }}</span></td>
+                    <td class="star-inline">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</td>
+                    <td style="max-width:340px;">{{ r.comment or '—' }}</td>
+                    <td style="white-space:nowrap;">{{ r.feedback_date }}</td>
+                    <td class="text-muted" style="white-space:nowrap;">{{ r.created_at.replace('T', ' ')[11:16] }}</td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="6" class="empty-state">No feedback found.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BACKGROUND WORKER -->
+      <section id="tab-worker" class="tab-pane">
+        <div class="glass" style="padding:22px 26px;margin-bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+              <h2 style="font-size:1.25rem;">Multiprocessing Worker</h2>
+              <span id="worker-state-pill" class="pill {% if worker_status.alive %}pill-emerald{% else %}pill-rose{% endif %}">
+                <span class="pulse-dot {% if not worker_status.alive %}paused{% endif %}"></span>
+                <span id="worker-state-text">{% if worker_status.alive %}Running{% else %}Stopped{% endif %}</span>
+              </span>
+            </div>
+            <p class="text-secondary" style="margin:0;font-size:0.88rem;">Processes feedback tasks in a separate Python process using Queue &amp; Lock.</p>
+          </div>
+          <button id="recompute-worker-btn" type="button" class="btn btn-primary btn-sm">
+            <i data-lucide="play"></i> Run Sync
+          </button>
+        </div>
+
+        <div class="worker-metrics-grid">
+          <div class="glass kpi-card">
+            <div class="kpi-label">Worker PID</div>
+            <div id="worker-pid" class="kpi-value" style="font-size:1.5rem;margin-top:6px;">{% if worker_status.worker_pid %}PID {{ worker_status.worker_pid }}{% else %}—{% endif %}</div>
+            <div id="worker-parent-pid" class="kpi-meta">Parent PID {{ worker_status.parent_pid or '—' }}</div>
+          </div>
+          <div class="glass kpi-card cyan">
+            <div class="kpi-label">Queue Depth</div>
+            <div id="worker-queue-depth" class="kpi-value" style="font-size:1.5rem;margin-top:6px;">{{ worker_status.queue_depth|default(0) }}</div>
+          </div>
+          <div class="glass kpi-card emerald">
+            <div class="kpi-label">Tasks Processed</div>
+            <div id="worker-processed" class="kpi-value" style="font-size:1.5rem;margin-top:6px;">{{ worker_status.processed_count|default(0) }}</div>
+          </div>
+          <div class="glass kpi-card amber">
+            <div class="kpi-label">Last Latency</div>
+            <div id="worker-latency" class="kpi-value" style="font-size:1.5rem;margin-top:6px;">{{ "%.2f"|format(worker_status.last_latency_ms|default(0)) }} ms</div>
+          </div>
+        </div>
+
+        <div class="glass" style="padding:20px;">
+          <h3 style="font-size:1rem;margin-bottom:12px;">Recent Processed Tasks</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Task ID</th><th>Type</th><th>Meal</th><th>Worker PID</th><th>Latency</th><th>Time</th></tr>
+              </thead>
+              <tbody id="worker-tasks-body">
+                {% for t in recent_tasks %}
+                  <tr>
+                    <td><code style="font-size:0.78rem;color:var(--cyan-light);">{{ t.task_id }}</code></td>
+                    <td>{{ t.task_type }}</td>
+                    <td>{{ t.meal_type|title if t.meal_type else 'All' }}</td>
+                    <td>PID {{ t.worker_pid }}</td>
+                    <td>{{ "%.2f"|format(t.processing_ms) }} ms</td>
+                    <td class="text-muted">{{ t.processed_at.replace('T', ' ')[:19] }}</td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="6" class="empty-state">No tasks yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Alerts Drawer -->
+<aside id="notif-drawer" class="drawer-panel" aria-label="Alerts">
+  <div class="drawer-head">
+    <h3 style="font-size:1.05rem;">Alerts</h3>
+    <div style="display:flex;gap:8px;">
+      <button id="mark-admin-notifs-btn" type="button" class="btn btn-ghost btn-sm">Mark read</button>
+      <button id="close-notif-btn" type="button" class="icon-btn" style="width:32px;height:32px;">✕</button>
+    </div>
+  </div>
+  <div id="admin-notif-list" class="drawer-body">
+    {% for n in notifications %}
+      <div class="notif-item {% if not n.is_read %}unread{% endif %}">
+        <strong style="font-size:0.86rem;">{{ n.title }}</strong>
+        <p style="margin:4px 0 0;font-size:0.82rem;color:var(--text-secondary);">{{ n.message }}</p>
+      </div>
+    {% else %}
+      <div class="empty-state">No alerts yet.</div>
+    {% endfor %}
+  </div>
+</aside>
+
+<script id="initial-analytics" type="application/json">{{ analytics | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

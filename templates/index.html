@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}MessMate — Smart Hostel Dining{% endblock %}
+
+{% block body %}
+<button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme" style="position:fixed;top:22px;right:24px;z-index:20;"></button>
+
+<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
+  <div style="text-align:center;max-width:480px;width:100%;animation:fadeSlideIn 320ms ease;">
+    <div class="brand-mark" style="width:76px;height:76px;border-radius:22px;margin:0 auto 22px;box-shadow:0 14px 40px rgba(124,92,252,0.42);">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
+        <path d="M7 2v20"/>
+        <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+      </svg>
+    </div>
+
+    <h1 style="font-size:clamp(2.4rem,6vw,3.4rem);font-weight:800;letter-spacing:-0.035em;margin-bottom:10px;">
+      Mess<span class="gradient-text">Mate</span>
+    </h1>
+
+    <p class="text-secondary" style="font-size:1.05rem;margin:0 0 36px;">
+      Smart hostel dining feedback &amp; live analytics.
+    </p>
+
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
+      <a href="{{ url_for('auth.student_login') }}" class="btn btn-primary btn-lg" style="min-width:170px;">
+        <i data-lucide="user"></i> Student Login
+      </a>
+      <a href="{{ url_for('auth.admin_login') }}" class="btn btn-secondary btn-lg" style="min-width:170px;">
+        <i data-lucide="shield"></i> Admin Login
+      </a>
+    </div>
+  </div>
+</main>
+{% endblock %}
